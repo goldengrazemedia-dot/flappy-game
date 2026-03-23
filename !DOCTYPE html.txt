@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Flappy Bird</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: skyblue;
+      font-family: Arial;
+      text-align: center;
+    }
+
+    #game {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #bird {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      background: yellow;
+      border-radius: 50%;
+      top: 200px;
+      left: 80px;
+    }
+
+    .pipe {
+      position: absolute;
+      width: 60px;
+      background: green;
+    }
+
+    #score {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 24px;
+      color: white;
+    }
+
+    #gameOver {
+      position: absolute;
+      top: 40%;
+      width: 100%;
+      font-size: 32px;
+      color: red;
+      display: none;
+    }
+
+    #restartBtn {
+      margin-top: 10px;
+      padding: 10px 20px;
+      font-size: 18px;
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="game">
+  <div id="bird"></div>
+  <div id="score">Score: 0</div>
+  <div id="gameOver">Game Over</div>
+</div>
+
+<button id="restartBtn">Restart</button>
+
+<script>
+let bird = document.getElementById("bird");
+let game = document.getElementById("game");
+
+let gravity = 0.5;
+let velocity = 0;
+let birdTop = 200;
+
+let pipes = [];
+let gap = 150;
+let score = 0;
+let gameRunning = true;
+
+// 🐦 Gravity + movement
+function gameLoop() {
+  if (!gameRunning) return;
+
+  velocity += gravity;
+  birdTop += velocity;
+  bird.style.top = birdTop + "px";
+
+  // Ground collision
+  if (birdTop > window.innerHeight - 40) {
+    endGame();
+  }
+
+  movePipes();
+  requestAnimationFrame(gameLoop);
+}
+
+// 🕹️ Flap
+function flap() {
+  if (!gameRunning) return;
+  velocity = -8;
+}
+
+document.addEventListener("keydown", flap);
+document.addEventListener("click", flap);
+
+// 🧱 Create pipes
+function createPipe() {
+  if (!gameRunning) return;
+
+  let pipeTopHeight = Math.random() * (window.innerHeight - gap - 100);
+
+  let topPipe = document.createElement("div");
+  topPipe.className = "pipe";
+  topPipe.style.height = pipeTopHeight + "px";
+  topPipe.style.top = "0px";
+  topPipe.style.left = window.innerWidth + "px";
+
+  let bottomPipe = document.createElement("div");
+  bottomPipe.className = "pipe";
+  bottomPipe.style.height = (window.innerHeight - pipeTopHeight - gap) + "px";
+  bottomPipe.style.bottom = "0px";
+  bottomPipe.style.left = window.innerWidth + "px";
+
+  game.appendChild(topPipe);
+  game.appendChild(bottomPipe);
+
+  pipes.push({ top: topPipe, bottom: bottomPipe, passed: false });
+}
+
+// 🚧 Move pipes
+function movePipes() {
+  pipes.forEach(pipe => {
+    let left = parseInt(pipe.top.style.left);
+    left -= 3;
+
+    pipe.top.style.left = left + "px";
+    pipe.bottom.style.left = left + "px";
+
+    // Collision detection
+    let birdRect = bird.getBoundingClientRect();
+    let topRect = pipe.top.getBoundingClientRect();
+    let bottomRect = pipe.bottom.getBoundingClientRect();
+
+    if (
+      birdRect.left < topRect.right &&
+      birdRect.right > topRect.left &&
+      (birdRect.top < topRect.bottom ||
+       birdRect.bottom > bottomRect.top)
+    ) {
+      endGame();
+    }
+
+    // Score
+    if (!pipe.passed && left < 80) {
+      pipe.passed = true;
+      score++;
+      document.getElementById("score").innerText = "Score: " + score;
+    }
+
+    // Remove off-screen pipes
+    if (left < -60) {
+      pipe.top.remove();
+      pipe.bottom.remove();
+    }
+  });
+}
+
+// 💀 End game
+function endGame() {
+  gameRunning = false;
+  document.getElementById("gameOver").style.display = "block";
+  document.getElementById("restartBtn").style.display = "inline-block";
+}
+
+// 🔄 Restart
+document.getElementById("restartBtn").onclick = function () {
+  location.reload();
+};
+
+// Start game
+setInterval(createPipe, 2000);
+gameLoop();
+</script>
+
+</body>
+</html>
